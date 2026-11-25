@@ -63,10 +63,11 @@ On re-entry to an existing workspace, read in this order, and nothing else up fr
 3. The **latest two or three** learning records, to see where the user actually is.
 4. `NOTES.md`. How they like to be taught.
 
-Then three quick checks, every session:
+Then four quick checks, every session:
 
 - **The STE dictionary.** Look for it in `./ste100/`, then `~/.claude/ste100/` (Claude Code only). If the course is in Rules-only mode and the dictionary and its permission note are now present, say so, follow [STE-DICTIONARY.md](./STE-DICTIONARY.md), and offer to re-check the Rules-only lessons listed in `NOTES.md`.
 - **An upgrade.** When the skill's `course_check.py` or `components.css` (in `$SKILL_DIR/assets/`, resolved as in [Set up `./assets/`](#set-up-assets)) is newer than the workspace's copy, or the workspace has none, the skill has changed since this course last ran. Follow [UPGRADING.md](./UPGRADING.md#an-upgrade).
+- **A partial source.** Before you teach from a source that `SOURCES.md` marks `Completeness: partial` or `unverified`, or says was "read in part", acquire and check it as in the [completeness check](./INGESTION.md#completeness-check-every-remote-source-before-phase-2). Do this for the next lesson's source only, not for all sources.
 - **The cutover.** A workspace started before this skill taught first principles and wrote in STE has lessons but no cutover line in `NOTES.md`. Follow [UPGRADING.md](./UPGRADING.md#the-cutover).
 
 That is enough to pick the next lesson. Do **not** re-read old lessons, do not re-open source files, and do not re-extract sections that already sit in `sources/<id>/sections/`. The workspace files exist precisely so a fresh session starts warm. Begin the session with a one-breath recap ("last time: X; today: Y") and a quick retrieval question from a previous lesson. That is your spacing mechanism.

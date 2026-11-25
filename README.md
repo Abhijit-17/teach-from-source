@@ -30,6 +30,12 @@ When your source *doesn't* cover something your mission needs, the skill says so
 
 ---
 
+## Unreleased (after v1.1.0)
+
+- **A completeness check before the map.** A remote source (article, X Article, video transcript) can reach the workspace cut at the end. The skill now compares the snapshot with the size of the source (video length, word count) before it builds the outline, using `assets/source_check.py` (Python 3, standard library only). It records `Completeness: complete`, `partial` or `unverified` in `OUTLINE.md` and `SOURCES.md`, and never maps a partial source as a whole. A mark such as "read in part" in `SOURCES.md` makes it acquire the source again. See [ADR 0006](docs/adr/0006-check-that-a-remote-source-is-whole-before-mapping.md).
+
+---
+
 ## What's new in v1.1.0
 
 - **First principles, built in.** Every new concept is taught in five steps: the problem, the ground truths it rests on (each cited), a step-by-step build-up, the name last, and a "what if this ground truth were false?" test. Concepts you have already shown you know get a one-line recall instead. Concepts an earlier lesson taught, but that you haven't shown you know yet, get a **recall check**: one question with a hidden answer. Answer it in chat and that counts as evidence.

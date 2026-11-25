@@ -3,7 +3,7 @@
 Do not teach from a source you have not mapped. On a new source:
 
 0. **Confirm the workspace.** The current directory becomes a teaching workspace, and files will be created here. If it already contains an unrelated project, stop and agree on a directory with the user before writing anything.
-1. **Acquire and identify.** Get a stable local snapshot: confirm the file, fetch the page, clone the repo, pull the transcript. Assign a short stable ID (`atomic-habits`, `sicp`, `attention-paper`).
+1. **Acquire and identify.** Get a stable local snapshot: confirm the file, fetch the page, clone the repo, pull the transcript. Assign a short stable ID (`atomic-habits`, `sicp`, `attention-paper`). For a remote source, check that the snapshot is whole before you map it ([INGESTION.md](./INGESTION.md#completeness-check-every-remote-source-before-phase-2)).
 2. **Map the structure.** Extract the table of contents / section headings into `./sources/<id>/OUTLINE.md`, with locators for each unit. Follow [INGESTION.md](./INGESTION.md) for per-medium mechanics.
 3. **Register it** in `SOURCES.md` with provenance and coverage all-unread.
 4. **Set up `./assets/`** before writing lesson one, as [SKILL.md](./SKILL.md#set-up-assets) describes.

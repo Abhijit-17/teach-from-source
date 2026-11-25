@@ -26,6 +26,7 @@
 ### `huberman-habits`: Huberman Lab, "Habits" episode
 - Origin: `https://youtube.com/watch?v=...` (auto-subs, fetched 2026-08-02 via `yt-dlp`)
 - Snapshot: `sources/huberman-habits/raw/habits.en.vtt`
+- Completeness: complete (last cue 1:42:10 of 1:42:30, checked 2026-08-02)
 - Outline: [sources/huberman-habits/OUTLINE.md](./sources/huberman-habits/OUTLINE.md)
 - Locators: timestamps
 - Coverage: 2/9 segments taught
@@ -53,6 +54,7 @@
 - **Every source gets a short stable ID.** It is the directory name under `sources/`, and it appears in every citation. Do not rename one casually, because lessons link to it.
 - **Record the absolute path, format, and size.** A future session needs to find the file without asking.
 - **Record provenance for anything remote**: origin URL, fetch date, tool used, and the local snapshot path. Remote content mutates; a citation without a date cannot be checked. Teach from the snapshot, not the live URL.
+- **Record completeness for anything remote.** `Completeness: complete (<the check and its figures>)`, `partial (<what is missing>)` or `unverified`. See the completeness check in [INGESTION.md](./INGESTION.md). A mark from an earlier reading, such as "read in part", is not a completeness result: acquire the source again and check it.
 - **Note lossy extraction.** If a source came through OCR or a converter that mangled things, say so here. It changes how much you trust a quote.
 - **Annotate with "use for."** One line on what this source is actually good for. In three months a bare title tells you nothing.
 - **Keep coverage current.** Update it in the same turn you finish a lesson, not "later." A stale coverage line makes the next-lesson decision wrong.
