@@ -5,9 +5,17 @@
 Usage:
   source_check.py transcript FILE [--duration SECONDS|MM:SS|HH:MM:SS]
   source_check.py text FILE [--words N]
+  source_check.py refs FILE [--self URL]
 
 Verdict on the last line: VERDICT: complete | partial | unverified
 Exit code: 0 complete, 1 partial, 2 unverified (nothing to compare with).
+
+refs lists every outbound reference in a snapshot (links in Markdown or HTML,
+bare URLs) with the sentence around it, so that none is missed. It gives a
+guess for each: "relied-on" (the sentence hands a claim, method or tool to
+the target: "see", "details in", "built on", "part 2"...), "context", or
+"ignore" (share buttons, sign-up, the author's own profile, the source
+itself). The guess is a help. The agent decides. Exit code is always 0.
 
 transcript: reads a .vtt or .srt file. Compares the end of the last cue with
 the length of the video. A video of the length D is whole when the last cue
@@ -95,6 +103,8 @@ def check_text(path, words):
             return 'partial'
     last_line = t.splitlines()[-1].strip()
     ends_ok = bool(re.search(r'[.!?:;)\]"”’\'`>|*_-]\s*$', last_line)) or last_line.startswith(('#', '```', '|', '-', '*', '!['))
+    if re.search(r'https?://\S+$', last_line):
+        ends_ok = True   # a line that ends in a link is a whole line, not a cut sentence
     if not ends_ok:
         print('PARTIAL: the text ends in the middle of a sentence: ...%s' % last_line[-80:])
         return 'partial'
@@ -108,6 +118,63 @@ def check_text(path, words):
     return 'unverified'
 
 
+URL = re.compile(r"https?://[^\s)\]>\"'<]+")
+MD_LINK = re.compile(r"\[([^\]]{1,200})\]\((https?://[^\s)]+)\)")
+HTML_LINK = re.compile(r"<a\s[^>]*href=[\"'](https?://[^\"']+)[\"'][^>]*>(.*?)</a>", re.I | re.S)
+RELIED = re.compile(
+    r"\b(see|details?|more (in|on|about)|full (guide|write-?up|post|article|thread|version|list)|"
+    r"i (wrote|described|explain|cover|covered|built|made|open-?sourced)|wrote up|part (\d+|one|two|three)|"
+    r"built (on|with)|based on|start(ing)? from|forked from|fork of|follows?|implements?|repo|repository|"
+    r"paper|spec(ification)?|docs?|documentation|source code|code is|skill|tool|read (the|this|more)|"
+    r"explained in|described in|in (this|the) (post|article|thread|guide|paper|repo|video))\b", re.I)
+IGNORE_HOST = re.compile(r"(twitter\.com/intent|x\.com/intent|facebook\.com/sharer|linkedin\.com/(sharing|share)|"
+                         r"reddit\.com/submit|api\.whatsapp\.com|t\.me/share|mailto:|/subscribe|/signup|/sign-up|/login|"
+                         r"/privacy|/terms|/cookie|googletagmanager|doubleclick)", re.I)
+BACKGROUND = re.compile(r"\b(background|for context|related|further reading|for fun|history of|e\.g\.|such as|for example)\b", re.I)
+PROFILE = re.compile(r"^https?://(www\.)?(x|twitter|instagram|facebook|linkedin|github|youtube)\.com/@?[\w.-]+/?$", re.I)
+
+
+def norm(u):
+    u = u.rstrip('.,;:!?)\'"')
+    u = re.sub(r"[?&](utm_[a-z]+|ref|ref_src|s|t|si|feature)=[^&#]*", "", u)
+    u = u.split('#')[0].rstrip('?&')
+    return u.rstrip('/')
+
+
+def refs(path, self_url=None):
+    with open(path, encoding='utf-8', errors='replace') as f:
+        t = f.read()
+    found = {}   # url -> (anchor, position)
+    for m in MD_LINK.finditer(t):
+        found.setdefault(norm(m.group(2)), (m.group(1).strip(), m.start()))
+    for m in HTML_LINK.finditer(t):
+        found.setdefault(norm(m.group(1)), (re.sub(r"<[^>]+>", "", m.group(2)).strip(), m.start()))
+    for m in URL.finditer(t):
+        found.setdefault(norm(m.group(0)), ('', m.start()))
+    me = norm(self_url) if self_url else None
+    rows, counts = [], {'relied-on': 0, 'context': 0, 'ignore': 0}
+    for url, (anchor, pos) in sorted(found.items(), key=lambda kv: kv[1][1]):
+        ls = t.rfind('\n\n', 0, pos) + 2 if t.rfind('\n\n', 0, pos) >= 0 else 0   # stay in the paragraph
+        le = t.find('\n\n', pos); le = len(t) if le < 0 else le
+        a, b = max(ls, pos - 120), min(le, pos + 100)
+        ctx = re.sub(r"\s+", " ", t[a:b]).strip()
+        if (me and url == me) or IGNORE_HOST.search(url) or PROFILE.match(url):
+            cls = 'ignore'
+        elif BACKGROUND.search(t[max(ls, pos - 60):pos]):
+            cls = 'context'
+        elif RELIED.search(ctx):
+            cls = 'relied-on'
+        else:
+            cls = 'context'
+        counts[cls] += 1
+        rows.append((cls, url, anchor, ctx))
+    print('references: %d (relied-on guess %d, context %d, ignore %d)' % (
+        len(rows), counts['relied-on'], counts['context'], counts['ignore']))
+    for i, (cls, url, anchor, ctx) in enumerate(rows, 1):
+        print('%d\t%s\t%s\t%s\t...%s...' % (i, cls, url, anchor[:60], ctx[:260]))
+    return rows
+
+
 def fmt(s):
     s = int(round(s))
     return '%d:%02d:%02d' % (s // 3600, s % 3600 // 60, s % 60) if s >= 3600 else '%d:%02d' % (s // 60, s % 60)
@@ -118,7 +185,11 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='kind', required=True)
     t = sub.add_parser('transcript'); t.add_argument('file'); t.add_argument('--duration')
     x = sub.add_parser('text'); x.add_argument('file'); x.add_argument('--words', type=int)
+    r = sub.add_parser('refs'); r.add_argument('file'); r.add_argument('--self', dest='self_url')
     a = ap.parse_args(argv)
+    if a.kind == 'refs':
+        refs(a.file, a.self_url)
+        return 0
     if a.kind == 'transcript':
         v = check_transcript(a.file, seconds(a.duration) if a.duration else None)
     else:

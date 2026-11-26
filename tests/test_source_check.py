@@ -142,9 +142,77 @@ class TextTests(Base):
         p = self.write('a.md', '')
         self.assertEqual(run('text', p)[0], 1)
 
+    def test_text_that_ends_in_a_link_is_not_a_cut(self):
+        p = self.write('a.md', self.BODY + '\n\nOriginal post: https://x.com/a/status/1')
+        self.assertEqual(run('text', p, '--words', '1200')[0], 0)
+
     def test_text_that_ends_in_a_heading_or_list_is_not_a_cut(self):
         p = self.write('a.md', self.BODY + '\n\n- last point')
         self.assertEqual(run('text', p, '--words', '1200')[0], 0)
+
+
+class Refs(unittest.TestCase):
+    SELF = 'https://example.com/this-post'
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def write(self, text):
+        p = os.path.join(self.dir, 'a.md')
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(text)
+        return p
+
+    def rows(self, text, self_url=None):
+        p = self.write(text)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rows = sc.refs(p, self_url)
+        return rows
+
+    def cls(self, rows):
+        return {url: c for c, url, _a, _x in rows}
+
+    def test_finds_markdown_html_and_bare_links(self):
+        rows = self.rows('See [guide](https://a.example/g) and <a href="https://b.example/p">paper</a> and https://c.example/r today.')
+        self.assertEqual(sorted(u for _c, u, _a, _x in rows),
+                         ['https://a.example/g', 'https://b.example/p', 'https://c.example/r'])
+
+    def test_a_link_is_listed_once_and_tracking_is_removed(self):
+        rows = self.rows('[x](https://a.example/g?utm_source=x#top) and https://a.example/g and https://a.example/g/')
+        self.assertEqual([u for _c, u, _a, _x in rows], ['https://a.example/g'])
+
+    def test_relied_on_context_is_guessed(self):
+        rows = self.rows('The full guide is in [part 2](https://a.example/g2).')
+        self.assertEqual(self.cls(rows)['https://a.example/g2'], 'relied-on')
+
+    def test_share_signup_profile_and_self_are_ignored(self):
+        rows = self.rows('https://twitter.com/intent/tweet?text=hi https://x.com/poteto https://example.com/subscribe ' + self.SELF,
+                         self.SELF)
+        self.assertEqual(set(self.cls(rows).values()), {'ignore'})
+
+    def test_context_does_not_come_from_the_line_above(self):
+        rows = self.rows('For the numbers, see the benchmark.\n\nSome background: [history](https://en.wikipedia.org/wiki/X)')
+        self.assertEqual(self.cls(rows)['https://en.wikipedia.org/wiki/X'], 'context')
+
+    def test_background_link_is_context_even_near_a_relied_on_word(self):
+        rows = self.rows('Details are in [part 2](https://a.example/g2). Some background: [a history](https://a.example/h).')
+        c = self.cls(rows)
+        self.assertEqual(c['https://a.example/g2'], 'relied-on')
+        self.assertEqual(c['https://a.example/h'], 'context')
+
+    def test_plain_mention_is_context(self):
+        rows = self.rows('We met at https://a.example/conf last year.')
+        self.assertEqual(self.cls(rows)['https://a.example/conf'], 'context')
+
+    def test_no_links_gives_an_empty_list(self):
+        self.assertEqual(self.rows('No links here.'), [])
+
+    def test_cli_always_exits_0(self):
+        p = self.write('See [x](https://a.example/g).')
+        code, out = run('refs', p)
+        self.assertEqual(code, 0)
+        self.assertIn('references: 1', out)
 
 
 class BuildsMatch(unittest.TestCase):
