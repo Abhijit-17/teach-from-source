@@ -107,7 +107,7 @@ Teach every concept from first principles: from the problem it solves and the fa
 
 Before writing a lesson, list the concepts it needs and sort each one by the coverage of the section that built it:
 
-- **Known concept**: there is evidence the user knows it, either coverage `practiced` or a learning record. It gets a one-line recall that links to the lesson that built it, and nothing more:
+- **Known concept**: there is evidence the user knows it, either coverage `practiced` or a learning record (the [C1] diagnostic writes one). It gets a one-line recall that links to the lesson that built it, and nothing more:
   ```html
   <p class="recall">Recall: a replica is a copy of the data on another node. <a href="0003-replication.html">Lesson 0003</a></p>
   ```
@@ -116,7 +116,7 @@ Before writing a lesson, list the concepts it needs and sort each one by the cov
   <div class="recall-check"><p>Recall check: why does a system keep a replica? <a href="0003-replication.html">Lesson 0003</a></p>
     <details><summary>Answer</summary><p>If one node stops, the other node keeps the data.</p></details></div>
   ```
-  Ask the user to answer the Recall checks in chat before the lesson goes further. A correct answer is evidence: move that section to `practiced`. A wrong answer means the concept is not known yet; re-teach the part that failed before you build on it.
+  Ask the user to answer the Recall checks in chat before the lesson goes further. A correct answer is one check (see [C3] in [Closing a Lesson](#closing-a-lesson)). A wrong answer means the concept is not known yet; re-teach the part that failed before you build on it.
 - **New concept**: everything else, including what the user says they know but has not shown. It gets the full First-principles sequence.
 
 If the New concepts will not all fit in one sitting, split the lesson. Teach the ones the others depend on first, defer the rest to the next lesson, and tell the user what moved and why.
@@ -264,6 +264,18 @@ Reading a chapter is not learning it. Every lesson ends in a **feedback loop** w
 
 Interleave across chapters once two or more are covered. Re-test earlier sections on later visits, because spacing is what converts fluency into storage strength.
 
+### [C2] Tutor loop in chat
+
+After you hand over a lesson, check it in chat, not only in the browser quiz:
+
+- Ask **one question at a time**. End the message right after the question, with no hint and no teaching after it. Wait for the answer.
+- Prefer questions that make the user predict, explain why, find the flaw in a claim that looks right, apply the idea to a new case, or connect two ideas.
+- In a multi-step exercise, the user tries first. On a wrong attempt, point to the **first wrong step** only.
+- On a wrong answer, do not give the answer. Ask a **narrower question** that shows the contradiction. Explain directly only after 2 or 3 failed tries, then test the same idea again from another angle.
+- When the answer is right, sometimes ask "are you sure? what about X?": the user must defend a correct answer.
+- "**just tell me**" skips the tutor loop for the current question only.
+- The rules of the mission stay: an interview question that the mission sets is answered by the user first.
+
 **Quiz results reach you through conversation, not through the browser.** `quiz.js` logs to the user's `localStorage`, which you cannot read. Ask how the quiz went, or re-ask one of its questions directly in chat. The user's answer in conversation is the evidence that moves coverage forward.
 
 This is the single easiest way for a course to quietly stall. The user clicks four answers, sees four green borders, and reasonably concludes you saw them too, while coverage sits at `taught` and `learning-records/` stays empty for three lessons. Close that gap in both directions:
@@ -284,10 +296,11 @@ A lesson is not done when the file is written. Before the session moves on:
    It prints one `file:line: [rule] message` per finding: a missing charset line, STE limits, `section.fp` structure, `.gap` and `.illustration` first lines, Recall checks, uncited `<q>` quotes and quiz explanations, a `.cite` that is not a link, lesson numbers and links with no lesson file, a missing `components.css` link, and glossary entries without a valid `_Source_:` line. The header of `assets/course_check.py` lists every rule. Fix every finding and run it again until it prints nothing. A lesson whose first line is not `<meta charset="utf-8">` will show mojibake to the user and nothing to you. Fix it before announcing the lesson, not after they report it.
 
    Then review what a script cannot judge: each word in its approved meaning, one topic per sentence, simple verb tenses in the active voice, noun clusters of three words or fewer, and whether the Build-up really follows step by step. If `python3` is not available, say so and do the checks by hand.
-1. **Mark coverage.** The sections just taught go to `taught` in the outline; update the `SOURCES.md` rollup in the same turn. `practiced` is reserved for evidence: a quiz passed, an exercise worked, a correct answer in conversation (a Recall check answer counts). Never for mere exposure.
+1. **Mark coverage.** The sections just taught go to `taught` in the outline; update the `SOURCES.md` rollup in the same turn. **[C3]** `practiced` needs 2 separate correct checks in conversation (a quiz answer that the user reports with the option chosen, a worked exercise, a correct answer in the tutor loop, a Recall check answer), and at least one of them in a later session, not right after you showed the answer. Record each correct check with its date in the outline row (for example `checks: 2026-12-19, 2026-12-22`). A vague or partly correct answer is not a check. Never mark `practiced` for mere exposure.
 2. **Write a learning record if one qualifies** under the criteria in [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md): demonstrated understanding, disclosed prior knowledge, a corrected misconception, or a mission shift. Most lessons will not qualify. Coverage is not learning.
 3. **Check the glossary.** Every source term the lesson used has a `GLOSSARY.md` entry with its `_Source_:` locator. In Rules-only mode the checker cannot see a term that has no entry, so look for it yourself.
 4. **Capture preferences** the user expressed ("shorter lessons", "more code, less prose") in `NOTES.md` now, because next session's you won't remember this one.
+5. **[C4] Write the 3-line lesson note.** Under `## Lesson notes` in `NOTES.md`, add 3 lines for this lesson: **Right:** what the user answered well. **Wrong:** what failed, with the concept name. **Next:** what the next lesson must start with. Keep the notes of the last 5 lessons; merge older ones into one line each. The next session reads them with `NOTES.md`.
 
 ## Coverage and What to Teach Next
 
@@ -297,7 +310,9 @@ Pick the next lesson from mission relevance and prerequisite readiness, not page
 
 **Say it out loud when you leave source order.** The user's mental model is the book's table of contents, so "the next chapter" means the source's next chapter unless they have agreed otherwise. Whenever the lesson you are about to teach is not the next unit in the source, tell them *before* you teach it: what you are deferring, why, and when it comes back. Writing the reason into `NOTES.md` or the outline is necessary and not sufficient: those files exist for the next session, not for the user, and they will not go looking. A reordering they did not notice reads as a chapter silently skipped.
 
-When coverage of a mission-relevant part is complete, say so, and produce the reference document that compresses it.
+**[C5] Mixed tests.** After each 3 lessons, run a mixed test in chat before the next lesson: one question for each concept of those 3 lessons, plus one or two from older lessons, no hints and no lesson open. Each miss goes back into the next lesson as a Taught concept with a Recall check; a `practiced` concept that fails goes back to `taught`. At the end of a mission-relevant part, run a final mixed test with one question for each concept and one problem that joins them.
+
+When coverage of a mission-relevant part is complete (and its final mixed test is passed), say so, and produce the reference document that compresses it.
 
 ## Multiple Sources
 
